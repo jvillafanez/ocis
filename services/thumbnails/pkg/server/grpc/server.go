@@ -33,6 +33,7 @@ func NewService(opts ...Option) grpc.Service {
 		grpc.Context(options.Context),
 		grpc.Version(version.GetString()),
 		grpc.TraceProvider(options.TraceProvider),
+		grpc.MeterProvider(options.MeterProvider),
 		grpc.HandlerWrappers(ratelimiter.NewHandlerWrapper(options.MaxConcurrentRequests)),
 	)
 	if err != nil {
@@ -80,7 +81,7 @@ func NewService(opts ...Option) grpc.Service {
 		)
 		thumbnail = decorators.NewInstrument(thumbnail, options.Metrics)
 		thumbnail = decorators.NewLogging(thumbnail, options.Logger)
-		thumbnail = decorators.NewTracing(thumbnail, options.TraceProvider)
+		thumbnail = decorators.NewTracing(thumbnail, options.TraceProvider, options.MeterProvider)
 		thumbnail = decorators.NewAutoProp(thumbnail)
 	}
 

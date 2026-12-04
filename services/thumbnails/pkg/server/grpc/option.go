@@ -6,6 +6,7 @@ import (
 	"github.com/owncloud/ocis/v2/ocis-pkg/log"
 	"github.com/owncloud/ocis/v2/services/thumbnails/pkg/config"
 	"github.com/owncloud/ocis/v2/services/thumbnails/pkg/metrics"
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -22,6 +23,7 @@ type Options struct {
 	Metrics               *metrics.Metrics
 	Namespace             string
 	TraceProvider         trace.TracerProvider
+	MeterProvider         metric.MeterProvider
 	MaxConcurrentRequests int
 }
 
@@ -89,6 +91,13 @@ func Namespace(val string) Option {
 func TraceProvider(val trace.TracerProvider) Option {
 	return func(o *Options) {
 		o.TraceProvider = val
+	}
+}
+
+// MeterProvider provides a function to set the MeterProvider option
+func MeterProvider(val metric.MeterProvider) Option {
+	return func(o *Options) {
+		o.MeterProvider = val
 	}
 }
 

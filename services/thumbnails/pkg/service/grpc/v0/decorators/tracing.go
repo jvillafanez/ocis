@@ -3,6 +3,7 @@ package decorators
 import (
 	"context"
 
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 
 	thumbnailssvc "github.com/owncloud/ocis/v2/protogen/gen/ocis/services/thumbnails/v0"
@@ -10,16 +11,18 @@ import (
 )
 
 // NewTracing returns a service that instruments traces.
-func NewTracing(next DecoratedService, tp trace.TracerProvider) DecoratedService {
+func NewTracing(next DecoratedService, tp trace.TracerProvider, metrics metric.MeterProvider) DecoratedService {
 	return tracing{
 		Decorator: Decorator{next: next},
 		tp:        tp,
+		metrics:   metrics,
 	}
 }
 
 type tracing struct {
 	Decorator
-	tp trace.TracerProvider
+	tp      trace.TracerProvider
+	metrics metric.MeterProvider
 }
 
 // GetThumbnail implements the ThumbnailServiceHandler interface.
@@ -40,6 +43,19 @@ func (t tracing) GetThumbnail(ctx context.Context, req *thumbnailssvc.GetThumbna
 			attribute.KeyValue{Key: "width", Value: attribute.IntValue(int(req.GetWidth()))},
 			attribute.KeyValue{Key: "height", Value: attribute.IntValue(int(req.GetHeight()))},
 		)
+	}
+
+	if t.metrics != nil {
+		meter := t.metrics.Meter("thumbnails.meter")
+		if counter, err := meter.Int64Counter("thumbnails.meter.nrequests"); err == nil {
+			if counter.Enabled(ctx) {
+				mime := req.GetThumbnailType().String()
+				attrs := attribute.NewSet(
+					attribute.String("mime", mime),
+				)
+				counter.Add(ctx, 1, metric.WithAttributeSet(attrs))
+			}
+		}
 	}
 
 	return t.next.GetThumbnail(ctx, req, rsp)

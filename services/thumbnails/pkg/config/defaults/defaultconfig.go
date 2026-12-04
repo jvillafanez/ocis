@@ -87,6 +87,17 @@ func EnsureDefaults(cfg *config.Config) {
 		cfg.Tracing = &config.Tracing{}
 	}
 
+	if cfg.Metrics == nil && cfg.Commons != nil && cfg.Commons.Metrics != nil {
+		cfg.Metrics = &config.Metrics{
+			Enabled:   cfg.Commons.Metrics.Enabled,
+			Type:      cfg.Commons.Metrics.Type,
+			Endpoint:  cfg.Commons.Metrics.Endpoint,
+			Collector: cfg.Commons.Metrics.Collector,
+		}
+	} else if cfg.Metrics == nil {
+		cfg.Metrics = &config.Metrics{}
+	}
+
 	if cfg.GRPCClientTLS == nil && cfg.Commons != nil {
 		cfg.GRPCClientTLS = structs.CopyOrZeroValue(cfg.Commons.GRPCClientTLS)
 	}

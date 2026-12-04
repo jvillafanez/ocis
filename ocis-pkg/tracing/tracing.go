@@ -2,6 +2,7 @@ package tracing
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,8 +16,11 @@ import (
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/exporters/jaeger"
+	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc"
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/propagation"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.4.0"
@@ -99,6 +103,17 @@ func InitProcessDefault(cfg Config) error {
 	rtrace.SetDefaultTracerProvider(tp)
 	defaultOwned = true
 	return err
+}
+
+func GetServiceMeterProvider(c ConfigConverter, serviceName string, ocisUrl string) (metric.MeterProvider, error) {
+	var cfg Config
+	if c == nil || reflect.ValueOf(c).IsNil() {
+		cfg = Config{Enabled: false}
+	} else {
+		cfg = c.Convert()
+	}
+
+	return GetMeterProvider(cfg.Endpoint, cfg.Collector, serviceName, cfg.Type, ocisUrl)
 }
 
 // GetPropagator gets a configured propagator.
@@ -213,6 +228,45 @@ func GetTraceProvider(endpoint, collector, serviceName, traceType string) (*sdkt
 	default:
 		return nil, fmt.Errorf("unknown trace type %s", traceType)
 	}
+}
+
+// only otlp is supported
+func GetMeterProvider(endpoint, collector, serviceName, traceType, ocisUrl string) (*sdkmetric.MeterProvider, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	defer cancel()
+	conn, err := grpc.DialContext(ctx, endpoint,
+		// Note the use of insecure transport here. TLS is recommended in production.
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithBlock(),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("failed to create gRPC connection to collector: %w", err)
+	}
+	exporter, err := otlpmetricgrpc.New(
+		context.Background(),
+		otlpmetricgrpc.WithGRPCConn(conn),
+	)
+	if err != nil {
+		return nil, err
+	}
+	resources, err := resource.New(
+		context.Background(),
+		resource.WithAttributes(
+			attribute.String("service.name", serviceName),
+			attribute.String("service.origin", hex.EncodeToString([]byte(ocisUrl))),
+			attribute.String("ocis.version", "9.0.0"),
+			attribute.String("library.language", "go"),
+		),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	tp := sdkmetric.NewMeterProvider(
+		sdkmetric.WithResource(resources),
+		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(exporter)),
+	)
+	return tp, nil
 }
 
 func parseAgentConfig(ae string) (string, string, error) {

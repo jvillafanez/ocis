@@ -5,6 +5,7 @@ import (
 
 	"github.com/owncloud/ocis/v2/ocis-pkg/log"
 	"go-micro.dev/v4/server"
+	"go.opentelemetry.io/otel/metric"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -23,6 +24,7 @@ type Options struct {
 	TLSKey          string
 	Context         context.Context
 	TraceProvider   trace.TracerProvider
+	MeterProvider   metric.MeterProvider
 	HandlerWrappers []server.HandlerWrapper
 }
 
@@ -100,6 +102,13 @@ func Context(ctx context.Context) Option {
 func TraceProvider(tp trace.TracerProvider) Option {
 	return func(o *Options) {
 		o.TraceProvider = tp
+	}
+}
+
+// MetricProvider provides a function to set the metric provider option.
+func MeterProvider(tp metric.MeterProvider) Option {
+	return func(o *Options) {
+		o.MeterProvider = tp
 	}
 }
 

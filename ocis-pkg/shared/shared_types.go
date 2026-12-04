@@ -26,6 +26,14 @@ type Tracing struct {
 	Collector string `yaml:"collector" env:"OCIS_TRACING_COLLECTOR" desc:"The HTTP endpoint for sending spans directly to a collector, i.e. http://jaeger-collector:14268/api/traces. Only used if the tracing endpoint is unset." introductionVersion:"pre5.0"`
 }
 
+// Metrics defines the available metrics configuration.
+type Metrics struct {
+	Enabled   bool   `yaml:"enabled" env:"OCIS_METRICS_ENABLED" desc:"Activates tracing." introductionVersion:"pre5.0"`
+	Type      string `yaml:"type" env:"OCIS_METRICS_TYPE" desc:"The type of tracing. Defaults to '', which is the same as 'jaeger'. Allowed tracing types are 'jaeger', 'otlp' and '' as of now." introductionVersion:"pre5.0"`
+	Endpoint  string `yaml:"endpoint" env:"OCIS_METRICS_ENDPOINT" desc:"The endpoint of the tracing agent." introductionVersion:"pre5.0"`
+	Collector string `yaml:"collector" env:"OCIS_METRICS_COLLECTOR" desc:"The HTTP endpoint for sending spans directly to a collector, i.e. http://jaeger-collector:14268/api/traces. Only used if the tracing endpoint is unset." introductionVersion:"pre5.0"`
+}
+
 // TokenManager is the config for using the reva token manager
 type TokenManager struct {
 	JWTSecret string `mask:"password" yaml:"jwt_secret" env:"OCIS_JWT_SECRET" desc:"The secret to mint and validate jwt tokens." introductionVersion:"pre5.0"`
@@ -92,6 +100,7 @@ type Cache struct {
 type Commons struct {
 	Log               *Log               `yaml:"log"`
 	Tracing           *Tracing           `yaml:"tracing"`
+	Metrics           *Metrics           `yaml:"metrics"`
 	Cache             *Cache             `mask:"struct" yaml:"cache"`
 	GRPCClientTLS     *GRPCClientTLS     `yaml:"grpc_client_tls"`
 	GRPCClientOptions *GRPCClientOptions `yaml:"grpc_client_options"`

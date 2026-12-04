@@ -19,3 +19,20 @@ func (t Tracing) Convert() tracing.Config {
 		Collector: t.Collector,
 	}
 }
+
+type Metrics struct {
+	Enabled   bool   `yaml:"enabled" env:"OCIS_METRICS_ENABLED;THUMBNAILS_METRICS_ENABLED" desc:"Activates tracing." introductionVersion:"pre5.0"`
+	Type      string `yaml:"type" env:"OCIS_METRICS_TYPE;THUMBNAILS_METRICS_TYPE" desc:"The type of tracing. Defaults to '', which is the same as 'jaeger'. Allowed tracing types are 'jaeger', 'otlp' and '' as of now." introductionVersion:"pre5.0"`
+	Endpoint  string `yaml:"endpoint" env:"OCIS_METRICS_ENDPOINT;THUMBNAILS_METRICS_ENDPOINT" desc:"The endpoint of the tracing agent." introductionVersion:"pre5.0"`
+	Collector string `yaml:"collector" env:"OCIS_METRICS_COLLECTOR;THUMBNAILS_METRICS_COLLECTOR" desc:"The HTTP endpoint for sending spans directly to a collector, i.e. http://jaeger-collector:14268/api/traces. Only used if the tracing endpoint is unset." introductionVersion:"pre5.0"`
+}
+
+// Convert Metrics to the tracing package's Config struct.
+func (t Metrics) Convert() tracing.Config {
+	return tracing.Config{
+		Enabled:   t.Enabled,
+		Type:      t.Type,
+		Endpoint:  t.Endpoint,
+		Collector: t.Collector,
+	}
+}

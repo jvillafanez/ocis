@@ -36,6 +36,11 @@ func Server(cfg *config.Config) *cli.Command {
 			if err != nil {
 				return err
 			}
+			meterProvider, err := tracing.GetServiceMeterProvider(cfg.Metrics, cfg.Service.Name, cfg.Commons.OcisURL)
+			if err != nil {
+				return err
+			}
+
 			cfg.GrpcClient, err = ogrpc.NewClient(append(ogrpc.GetClientOptions(cfg.GRPCClientTLS), ogrpc.WithKeepaliveParams(cfg.GRPCClientOptions))...)
 			if err != nil {
 				return err
@@ -62,6 +67,7 @@ func Server(cfg *config.Config) *cli.Command {
 				grpc.Address(cfg.GRPC.Addr),
 				grpc.Metrics(m),
 				grpc.TraceProvider(traceProvider),
+				grpc.MeterProvider(meterProvider),
 				grpc.MaxConcurrentRequests(cfg.GRPC.MaxConcurrentRequests),
 			)
 			gr.Add(runner.NewGoMicroGrpcServerRunner(cfg.Service.Name+".grpc", service))

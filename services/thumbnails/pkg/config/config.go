@@ -15,6 +15,7 @@ type Config struct {
 	Service Service `yaml:"-"`
 
 	Tracing *Tracing `yaml:"tracing"`
+	Metrics *Metrics `yaml:"metrics"`
 	Log     *Log     `yaml:"log"`
 	Debug   Debug    `yaml:"debug"`
 
